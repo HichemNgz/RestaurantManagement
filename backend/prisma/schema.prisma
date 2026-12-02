@@ -1,0 +1,15 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Minimal table used to prove write/read against Neon Postgres
+model NeonHealthProbe {
+  id        String   @id @default(cuid())
+  note      String
+  createdAt DateTime @default(now())
+}
