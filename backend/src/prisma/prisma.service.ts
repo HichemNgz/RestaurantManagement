@@ -14,7 +14,14 @@ export class PrismaService
     }
 
     const adapter = new PrismaNeon({ connectionString });
-    super({ adapter });
+    super({
+      adapter,
+      omit: {
+        user: {
+          password: true,
+        },
+      },
+    });
   }
 
   async onModuleInit() {

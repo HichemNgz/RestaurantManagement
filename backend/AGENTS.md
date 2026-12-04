@@ -31,6 +31,47 @@ In this project, `src/main.ts` creates the app and listens on `PORT` (3000 by de
 
 When a task says how to test, follow it. When it says nothing, cover the behaviour you change with focused tests rather than adding broad e2e suites.
 
+## OpenAPI / Swagger (mandatory)
+
+Swagger UI is at `/docs` and the OpenAPI JSON at `/docs-json` (configured in `src/main.ts`). The Nest CLI plugin `@nestjs/swagger` is enabled in `nest-cli.json`.
+
+Reusable response shapes live under `src/common/dto/` (shared errors) and feature `dto/` folders (resource responses). Users use `UserResponseDto` and `ErrorResponseDto`.
+
+### Permanent rules for every feature
+
+Whenever creating or modifying any feature, controller, DTO, endpoint, or response structure:
+
+1. Swagger documentation is mandatory.
+2. Every endpoint must have an `@ApiOperation()` summary and a description where useful.
+3. Every endpoint must document its HTTP method and expected success response status (`@ApiOkResponse`, `@ApiCreatedResponse`, `@ApiNoContentResponse`, etc.).
+4. All DTO properties must have `@ApiProperty()` or `@ApiPropertyOptional()` (plus `writeOnly: true` for secrets sent only in requests).
+5. All successful response structures must be documented with response DTOs.
+6. All expected error responses must be documented (`@ApiBadRequestResponse`, `@ApiUnauthorizedResponse`, `@ApiForbiddenResponse`, `@ApiNotFoundResponse`, `@ApiConflictResponse`, …) **only where the implementation actually returns them**.
+7. Authentication and authorization requirements must be documented (`@ApiBearerAuth()` only on protected endpoints or controllers; never on public ones).
+8. Query parameters, path parameters, pagination, filters, and sorting must be documented when present (`@ApiParam`, `@ApiQuery`).
+9. Use reusable response DTOs instead of duplicating response definitions.
+10. Never document sensitive fields such as passwords, password hashes, refresh tokens, or secrets in public response models. Request-only secrets use `writeOnly: true`.
+11. Keep Swagger documentation synchronized with the actual implementation. Do not invent endpoints, fields, status codes, or response shapes.
+12. Before finishing any feature, verify that its Swagger documentation is complete and that the OpenAPI document generates successfully.
+
+### Conventions in this project
+
+- Tag controllers with `@ApiTags('<resource>')` (e.g. `users`).
+- Controllers stay thin; document at the controller layer, not in services/repositories.
+- Nest default error body is `{ statusCode, message, error? }` — reuse `ErrorResponseDto`.
+- Password hashes are omitted globally by Prisma (`PrismaService` omit). Response DTOs must not include `password`.
+- There is currently **no** global auth guard on Users routes; do not document 401/403 for them until auth is applied.
+- Unique email violations are **not** mapped to HTTP 409 yet; do not document 409 until the service handles Prisma `P2002`.
+
+### Before completing any feature
+
+- Inspect existing Swagger conventions on `UsersController` and related DTOs.
+- Follow those patterns for every new or modified endpoint.
+- Update response DTOs when response structures change.
+- Verify Swagger generation (app boots; `/docs-json` loads).
+- Report any undocumented endpoints or inconsistencies.
+- Do not consider a feature complete until its Swagger documentation is complete.
+
 ## Production data: NestJS Observe
 
 This app reports its traces, errors, logs and metrics to [NestJS Observe](https://observe.nestjs.com) through `ObserveModule` in `src/app.module.ts`. Its key pair comes from `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in `.env`, which `npx @nestjs/observe link` writes.
